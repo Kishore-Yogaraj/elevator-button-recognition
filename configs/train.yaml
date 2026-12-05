@@ -1,0 +1,27 @@
+# Ultralytics training settings for the button/panel detector.
+# Any key here is passed straight to `YOLO.train()`; CLI flags of
+# scripts/train_detector.py override them.
+model: yolo11s.pt        # COCO-pretrained start point (yolo11n.pt = faster/smaller)
+epochs: 100
+imgsz: 640               # source images are 416x416; upsampling helps small buttons
+batch: 8                 # fits a 4 GB GPU at 640; lower to 4 on "CUDA out of memory"
+patience: 25             # early stop if val mAP does not improve
+workers: 4
+cos_lr: true
+seed: 0
+
+# --- augmentation (proposal: brightness, contrast, scale, mild perspective, blur;
+#     must keep digits readable and Up/Down order intact) ---
+fliplr: 0.0              # NO horizontal flip: mirrors digits
+flipud: 0.0              # NO vertical flip: would swap Up/Down
+degrees: 3.0             # small rotation only
+perspective: 0.0005      # mild perspective change
+scale: 0.5
+translate: 0.1
+hsv_h: 0.015
+hsv_s: 0.5
+hsv_v: 0.4               # brightness / contrast-like jitter
+mosaic: 1.0
+close_mosaic: 10
+# Blur: Ultralytics applies Blur/MedianBlur automatically when the
+# `albumentations` package is installed (it is in requirements.txt).

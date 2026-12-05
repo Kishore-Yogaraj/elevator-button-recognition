@@ -1,0 +1,78 @@
+{
+  "split": "test",
+  "weights": "detector_best.pt",
+  "recognizer": "crnn",
+  "detection": {
+    "button": {
+      "precision": 0.9227,
+      "recall": 0.9432,
+      "mAP50": 0.9671,
+      "mAP50-95": 0.7126
+    },
+    "car_panel": {
+      "precision": 0.8358,
+      "recall": 0.9055,
+      "mAP50": 0.9081,
+      "mAP50-95": 0.6627
+    },
+    "hall_panel": {
+      "precision": 0.6771,
+      "recall": 0.6,
+      "mAP50": 0.5932,
+      "mAP50-95": 0.4056
+    },
+    "all": {
+      "precision": 0.8118,
+      "recall": 0.8162,
+      "mAP50": 0.8228,
+      "mAP50-95": 0.5936
+    }
+  },
+  "recognition_gt_crops_accuracy": 0.7169179229480737,
+  "recognition_gt_crops_n": 1194,
+  "top_confusions_gt_crops": [
+    "6->(none): 16",
+    "9->(none): 13",
+    "2->(none): 13",
+    "5->(none): 12",
+    "3->(none): 11",
+    "8->(none): 10",
+    "4->(none): 10",
+    "10->(none): 9",
+    "1->(none): 7",
+    "11->(none): 6",
+    "18->(none): 5",
+    "0->(none): 5",
+    "5->6: 4",
+    "14->(none): 4",
+    "12->(none): 4"
+  ],
+  "floor_buttons": {
+    "n_gt": 1194,
+    "detection_recall": 0.9782244556113903,
+    "label_accuracy_all_gt": 0.6901172529313233,
+    "label_accuracy_on_detected": 0.7054794520547946
+  },
+  "hall_buttons": {
+    "n_gt": 85,
+    "detection_recall": 0.8470588235294118,
+    "label_accuracy_all_gt": 0.4470588235294118,
+    "label_accuracy_on_detected": 0.5277777777777778
+  },
+  "selection_at_threshold": {
+    "threshold": 0.71,
+    "requests": 1427,
+    "correct": 629,
+    "wrong": 20,
+    "rejected": 778,
+    "wrong_rate": 0.01401541695865452,
+    "wrong_rate_of_selections": 0.030816640986132512,
+    "coverage": 0.5134693877551021
+  },
+  "timing_ms_per_image": {
+    "detect": 15.3,
+    "recognize": 5.6,
+    "total": 20.9
+  },
+  "hardware": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+}

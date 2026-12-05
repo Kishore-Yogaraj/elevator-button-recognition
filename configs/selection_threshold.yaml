@@ -1,0 +1,12 @@
+# Written by scripts/sweep_threshold.py on the VALIDATION split (one entry per
+# recognizer). Fixed before testing; do not tune on test.
+crnn:
+  threshold: 0.71
+  max_wrong_rate_target: 0.01
+  val_wrong_rate: 0.0098
+  val_coverage: 0.5354
+easyocr:
+  threshold: 0.85
+  max_wrong_rate_target: 0.01
+  val_wrong_rate: 0.006
+  val_coverage: 0.1199

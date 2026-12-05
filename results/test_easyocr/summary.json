@@ -1,0 +1,52 @@
+{
+  "split": "test",
+  "weights": "detector_best.pt",
+  "recognizer": "easyocr",
+  "recognition_gt_crops_accuracy": 0.31825795644891125,
+  "recognition_gt_crops_n": 1194,
+  "top_confusions_gt_crops": [
+    "1->4: 32",
+    "2->4: 13",
+    "5->3: 13",
+    "3->0: 12",
+    "11->4: 12",
+    "2->3: 11",
+    "9->0: 9",
+    "5->6: 9",
+    "7->4: 9",
+    "3->4: 9",
+    "7->1: 9",
+    "1->7: 8",
+    "6->0: 8",
+    "1->0: 7",
+    "4->3: 7"
+  ],
+  "floor_buttons": {
+    "n_gt": 1194,
+    "detection_recall": 0.9782244556113903,
+    "label_accuracy_all_gt": 0.31993299832495814,
+    "label_accuracy_on_detected": 0.3270547945205479
+  },
+  "hall_buttons": {
+    "n_gt": 85,
+    "detection_recall": 0.8470588235294118,
+    "label_accuracy_all_gt": 0.4235294117647059,
+    "label_accuracy_on_detected": 0.5
+  },
+  "selection_at_threshold": {
+    "threshold": 0.85,
+    "requests": 1427,
+    "correct": 159,
+    "wrong": 9,
+    "rejected": 1259,
+    "wrong_rate": 0.006306937631394534,
+    "wrong_rate_of_selections": 0.05357142857142857,
+    "coverage": 0.12979591836734694
+  },
+  "timing_ms_per_image": {
+    "detect": 18.7,
+    "recognize": 257.1,
+    "total": 275.9
+  },
+  "hardware": "NVIDIA GeForce RTX 3050 Ti Laptop GPU"
+}

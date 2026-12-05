@@ -1,0 +1,14 @@
+# Inference settings for the detect -> recognize pipeline.
+weights: weights/detector_best.pt   # produced by scripts/train_detector.py
+imgsz: 640
+device: null              # null = auto (GPU if available); "cpu" to force CPU
+det_conf: 0.25            # YOLO confidence floor for keeping a detection
+det_iou: 0.6              # YOLO NMS IoU
+recognizer: crnn          # crnn = OCR model fine-tuned on this dataset (default)
+                          # easyocr = off-the-shelf OCR baseline (no training needed)
+recognizer_weights: weights/recognizer_crnn.pt   # produced by scripts/train_recognizer.py
+ocr_target_height: 48     # easyocr only: crops are upscaled to this height
+ocr_gpu: true
+# The selection threshold (minimum detector x OCR score to accept a requested
+# button) is NOT set here: scripts/sweep_threshold.py picks it on the
+# validation split and writes configs/selection_threshold.yaml.
