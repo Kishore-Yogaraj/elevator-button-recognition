@@ -54,12 +54,12 @@ def build_recognizer(cfg: dict):
     raise SystemExit(f"Unknown recognizer '{kind}' (use crnn, easyocr or digit_cnn)")
 
 
-def load_threshold(recognizer: str = "crnn", default: float = 0.5) -> float:
-    """Selection threshold picked on val by scripts/sweep_threshold.py (one per recognizer)."""
+def load_threshold(recognizer: str = "crnn", default: float = 0.5) -> dict:
+    """{"floor": t, "hall": t} picked on val by scripts/sweep_threshold.py (per recognizer)."""
     if THRESHOLD_FILE.exists():
         data = yaml.safe_load(THRESHOLD_FILE.read_text()) or {}
         if recognizer in data:
-            return float(data[recognizer]["threshold"])
+            return {k: float(data[recognizer][k]["threshold"]) for k in ("floor", "hall")}
     print(f"[warn] no threshold for '{recognizer}' in {THRESHOLD_FILE.name} "
           f"(run scripts/sweep_threshold.py); using default {default}")
-    return default
+    return {"floor": default, "hall": default}

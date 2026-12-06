@@ -1,9 +1,12 @@
-"""Pick the selection confidence threshold on the VALIDATION split and fix it
-before testing (proposal: thresholds are chosen on val, then frozen).
+"""Pick the selection confidence thresholds on the VALIDATION split and fix
+them before testing (proposal: thresholds are chosen on val, then frozen).
 
-Rule: the lowest threshold whose wrong-selection rate (wrong / all requests)
-is <= --max-wrong (default 1%). Lower threshold = more coverage, so this is
-the highest-coverage setting that meets the safety target.
+Two thresholds are picked, one for floor-number requests and one for Up/Down
+requests, because the two scores are built differently.
+Rule (for each): the lowest threshold whose wrong-selection rate
+(wrong / all requests of that kind) is <= --max-wrong (default 1%). Lower
+threshold = more coverage, so this is the highest-coverage setting that meets
+the safety target.
 
 Usage:
     python scripts/sweep_threshold.py
@@ -43,28 +46,34 @@ def main():
     items = M.load_split("val")[: args.limit] if args.limit else M.load_split("val")
     results = M.run_pipeline_on_split(pipe, items)
     rows = M.selection_requests(results)
-    sw = M.sweep(rows)
-
-    ok = [s for s in sw if s["wrong_rate"] <= args.max_wrong]
-    chosen = min(ok, key=lambda s: s["threshold"]) if ok else max(sw, key=lambda s: s["threshold"])
     rec = cfg["recognizer"]
     out = ROOT / "results" / ("val" if rec == "crnn" else f"val_{rec}")
     out.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(sw).to_csv(out / "threshold_sweep.csv", index=False)
 
     from evaluate import plot_tradeoff
-    plot_tradeoff(sw, chosen, out / "threshold_sweep.png")
 
+    entry, sweeps, chosen = {}, {}, {}
+    for kind in ("floor", "hall"):
+        kr = [r for r in rows if r["kind"] == kind]
+        sweeps[kind] = M.sweep(kr)
+        chosen[kind] = M.choose_threshold(kr, args.max_wrong)
+        entry[kind] = {"threshold": chosen[kind]["threshold"], "val_requests": len(kr),
+                       "val_wrong_rate": round(chosen[kind]["wrong_rate"], 4),
+                       "val_coverage": round(chosen[kind]["coverage"], 4)}
+        print(f"[{rec}] {kind:5s} threshold {chosen[kind]['threshold']:.2f}: val coverage "
+              f"{chosen[kind]['coverage']:.1%}, wrong-selection rate {chosen[kind]['wrong_rate']:.2%}")
+    pd.concat([pd.DataFrame(sweeps[k]).assign(kind=k) for k in sweeps]).to_csv(
+        out / "threshold_sweep.csv", index=False)
+    plot_tradeoff(sweeps, chosen, out / "threshold_sweep.png")
+
+    entry["max_wrong_rate_target"] = args.max_wrong
     data = (yaml.safe_load(THRESHOLD_FILE.read_text()) or {}) if THRESHOLD_FILE.exists() else {}
-    data[rec] = {"threshold": chosen["threshold"], "max_wrong_rate_target": args.max_wrong,
-                 "val_wrong_rate": round(chosen["wrong_rate"], 4),
-                 "val_coverage": round(chosen["coverage"], 4)}
+    data[rec] = entry
     THRESHOLD_FILE.write_text(
-        "# Written by scripts/sweep_threshold.py on the VALIDATION split (one entry per\n"
-        "# recognizer). Fixed before testing; do not tune on test.\n"
+        "# Written by scripts/sweep_threshold.py on the VALIDATION split: one floor and one\n"
+        "# hallway threshold per recognizer. Fixed before testing; do not tune on test.\n"
         + yaml.safe_dump(data, sort_keys=False))
-    print(f"[{rec}] chosen threshold {chosen['threshold']:.2f}: val coverage {chosen['coverage']:.1%}, "
-          f"wrong-selection rate {chosen['wrong_rate']:.2%} -> {THRESHOLD_FILE}")
+    print(f"-> {THRESHOLD_FILE}")
 
 
 if __name__ == "__main__":

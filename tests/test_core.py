@@ -86,6 +86,18 @@ def test_pipeline_and_selection():
     assert select_button(r, "up", 0.5)["box"] == [140, 10, 160, 30]
 
 
+def test_nested_hall_panels_keep_pair_together():
+    img = np.zeros((400, 200, 3), np.uint8)
+    dets = [Detection((50, 50, 150, 150), "hall_panel", 0.60),   # around upper button only
+            Detection((50, 250, 150, 350), "hall_panel", 0.57),  # around lower button only
+            Detection((45, 45, 155, 355), "hall_panel", 0.53),   # around both
+            Detection((80, 80, 120, 120), "button", 0.9),
+            Detection((80, 280, 120, 320), "button", 0.8)]
+    r = Pipeline(detector=None, recognizer=FakeOCR([])).run(img, detections=dets)
+    assert len(r["panels"]) == 1
+    assert [b["label"] for b in r["buttons"]] == ["up", "down"]
+
+
 def test_unreadable_vertical_pair_becomes_hallway():
     img = np.zeros((200, 200, 3), np.uint8)
     dets = [Detection((0, 0, 60, 120), "car_panel", 0.9),

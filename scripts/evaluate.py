@@ -73,15 +73,22 @@ def plot_confusion(labels, cols, Mx, path):
     plt.close(fig)
 
 
-def plot_tradeoff(sw, chosen, path):
+def plot_tradeoff(sweeps, chosen, path):
+    """sweeps / chosen: dicts keyed by request kind ("floor", "hall")."""
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(6, 4.5))
-    ax.plot([s["coverage"] for s in sw], [s["wrong_rate"] for s in sw], marker=".", ms=3)
-    if chosen is not None:
-        ax.scatter([chosen["coverage"]], [chosen["wrong_rate"]], color="red", zorder=3,
-                   label=f'chosen threshold {chosen["threshold"]:.2f}')
-        ax.legend()
+    for kind, color in (("floor", "tab:blue"), ("hall", "tab:orange")):
+        if kind not in sweeps:
+            continue
+        sw = sweeps[kind]
+        ax.plot([s["coverage"] for s in sw], [s["wrong_rate"] for s in sw], marker=".", ms=3,
+                color=color, label=f"{kind} requests")
+        c = chosen.get(kind) if chosen else None
+        if c is not None:
+            ax.scatter([c["coverage"]], [c["wrong_rate"]], color=color, edgecolor="red", s=60, zorder=3,
+                       label=f'{kind}: threshold {c["threshold"]:.2f}')
+    ax.legend()
     ax.set_xlabel("coverage (correct selections / answerable requests)")
     ax.set_ylabel("wrong-selection rate (wrong / all requests)")
     ax.set_title("Selection trade-off")
@@ -148,12 +155,16 @@ def main():
     # 4) selection -----------------------------------------------------------
     sel_rows = M.selection_requests(results)
     pd.DataFrame(sel_rows).to_csv(out_dir / "selection_requests.csv", index=False)
-    sw = M.sweep(sel_rows)
-    pd.DataFrame(sw).to_csv(out_dir / "selection_sweep.csv", index=False)
     thr = load_threshold(cfg["recognizer"])
-    chosen = M.selection_at(sel_rows, thr)
-    summary["selection_at_threshold"] = chosen
-    plot_tradeoff(sw, chosen, out_dir / "selection_tradeoff.png")
+    sweeps, chosen = {}, {}
+    for kind in ("floor", "hall"):
+        kr = [r for r in sel_rows if r["kind"] == kind]
+        sweeps[kind] = M.sweep(kr)
+        chosen[kind] = M.selection_at(kr, thr[kind])
+    pd.concat([pd.DataFrame(sweeps[k]).assign(kind=k) for k in sweeps]).to_csv(
+        out_dir / "selection_sweep.csv", index=False)
+    summary["selection_at_threshold"] = {"all": M.selection_at(sel_rows, thr), **chosen}
+    plot_tradeoff(sweeps, chosen, out_dir / "selection_tradeoff.png")
 
     # 5) timing --------------------------------------------------------------
     t = pd.DataFrame([r["timing_ms"] for _, _, r in results])
@@ -184,13 +195,20 @@ def write_markdown(s, path):
                      f"correct label on detected {d['label_accuracy_on_detected']:.1%}, "
                      f"end-to-end {d['label_accuracy_all_gt']:.1%}")
     L += ["", "Most common OCR confusions (gt->pred): " + ", ".join(s["top_confusions_gt_crops"][:10]), ""]
-    c = s["selection_at_threshold"]
+    sel = s["selection_at_threshold"]
     L += ["## Requested-button selection", "",
-          f"Threshold {c['threshold']:.2f} (picked on val). Requests: {c['requests']} "
-          f"(each in-scope label present in an image + 1 absent floor per image).", "",
-          f"- correct selections: {c['correct']}", f"- wrong selections: {c['wrong']} "
-          f"({c['wrong_rate']:.2%} of requests, {c['wrong_rate_of_selections']:.2%} of selections)",
-          f"- rejected: {c['rejected']}", f"- coverage: {c['coverage']:.1%}", ""]
+          "Requests per image: every in-scope label present (floor numbers, Up, Down), plus one floor "
+          "number that is absent, plus Up or Down on images without hallway buttons (correct answer: reject). "
+          "Thresholds were picked on val and fixed.", "",
+          "| requests | threshold | n | correct | wrong | rejected | wrong rate | coverage |",
+          "|---|---|---|---|---|---|---|---|"]
+    for k in ("floor", "hall", "all"):
+        c = sel[k]
+        t = c["threshold"]
+        t = f"{t['floor']:.2f} / {t['hall']:.2f}" if isinstance(t, dict) else f"{t:.2f}"
+        L.append(f"| {k} | {t} | {c['requests']} | {c['correct']} | {c['wrong']} | {c['rejected']} | "
+                 f"{c['wrong_rate']:.2%} | {c['coverage']:.1%} |")
+    L.append("")
     t = s["timing_ms_per_image"]
     L += ["## Inference time", "", f"{s['hardware']}: detect {t['detect']:.1f} ms, "
           f"recognize {t['recognize']:.1f} ms, total {t['total']:.1f} ms per image"]

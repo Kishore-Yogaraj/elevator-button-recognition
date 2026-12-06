@@ -23,6 +23,31 @@ from .hallway import assign_directions, is_vertical_pair
 from .recognize import Recognizer, crop
 
 
+def suppress_nested(panels: list[Detection], frac: float = 0.8) -> list[Detection]:
+    """Drop a panel that lies mostly (>= frac of its area) inside a larger
+    panel of the same type. The detector sometimes boxes each hallway button
+    as its own panel *and* the pair as one panel; keeping only the outer box
+    keeps the Up/Down pair together. The outer panel inherits the highest
+    confidence of the panels it absorbs (they are evidence for it)."""
+    area = lambda b: max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+    kept: list[Detection] = []
+    for p in sorted(panels, key=lambda d: -area(d.box)):
+        host = None
+        for q in kept:
+            if q.cls != p.cls:
+                continue
+            ix = max(0.0, min(p.box[2], q.box[2]) - max(p.box[0], q.box[0]))
+            iy = max(0.0, min(p.box[3], q.box[3]) - max(p.box[1], q.box[1]))
+            if ix * iy >= frac * area(p.box):
+                host = q
+                break
+        if host is None:
+            kept.append(Detection(p.box, p.cls, p.conf))
+        else:
+            host.conf = max(host.conf, p.conf)
+    return kept
+
+
 @dataclass
 class PipelineConfig:
     min_button_conf: float = 0.25  # detections below this are ignored
@@ -46,7 +71,7 @@ class Pipeline:
         return out
 
     def postprocess(self, image: np.ndarray, dets: list[Detection]) -> dict:
-        panels = [d for d in dets if d.cls != "button" and d.conf >= self.cfg.min_panel_conf]
+        panels = suppress_nested([d for d in dets if d.cls != "button" and d.conf >= self.cfg.min_panel_conf])
         panels.sort(key=lambda d: -d.conf)
         buttons = [d for d in dets if d.cls == "button" and d.conf >= self.cfg.min_button_conf]
 

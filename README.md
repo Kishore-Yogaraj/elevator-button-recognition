@@ -35,17 +35,17 @@ The whole thing runs offline on a laptop against an existing dataset. No camera 
 |---|---|---|
 | Full-number accuracy on ground-truth crops (1,194 floor buttons) | **71.7 %** | 31.8 % |
 | Floor buttons: correct label, end-to-end (detection + OCR) | **69.0 %** | 32.0 % |
-| Selection threshold (picked on val for ≤1 % wrong presses) | 0.71 | 0.85 |
-| Requests answered correctly (coverage) | **51.3 %** (629) | 13.0 % (159) |
-| Wrong selections (of 1,427 requests) | 20 (1.4 %) | 9 (0.6 %) |
-| Rejected | 778 | 1,259 |
-| Inference time per image (detect + recognize) | **21 ms** | 276 ms |
+| Floor-request threshold (picked on val for ≤1 % wrong presses) | 0.71 | 0.85 |
+| Floor requests answered correctly (coverage) | **53.4 %** (612) | 13.9 % (159) |
+| Floor requests: wrong selections (of 1,349) | 20 (1.5 %) | 10 (0.7 %) |
+| Up/Down requests: correct / wrong (of 236; threshold 0.60) | 28 / 1 | 27 / 1 |
+| Inference time per image (detect + recognize) | **21 ms** | 245 ms |
 
 **What this shows**
 * Finding buttons is largely solved (97.8 % of floor buttons are detected at IoU ≥ 0.5). **Reading them is the bottleneck.** The dataset images are 416×416, so many labels are only a few pixels tall, and many of the CRNN's misses are crops a human can't read either. In those cases the CRNN outputs nothing, which leads to a safe reject rather than a wrong press.
 * Fine-tuning the OCR on in-domain crops more than doubles accuracy over a general-purpose OCR and is about 13× faster.
-* The selection threshold trades coverage for safety. See `results/test/selection_tradeoff.png`, and use `sweep_threshold.py --max-wrong` to move along that curve.
-* **Hallway Up/Down:** within true hallway panels, 38 of 57 detected buttons get the right direction and only 1 gets the wrong one. Most failures are single-button panels (position can't tell Up from Down) or panels mis-classified as interior. Hallway panels are rare in the data (319 of 2,371 panels), which is why `hall_panel` detection is the weakest class.
+* The selection threshold trades coverage for safety. See `results/test/selection_tradeoff.png`, and use `sweep_threshold.py --max-wrong` to move along that curve. Floor and Up/Down requests get **separate thresholds**, because their scores are built differently (detector × OCR confidence vs detector × hallway-panel confidence).
+* **Hallway Up/Down** is conservative: only 1 wrong selection in 236 Up/Down requests, but only about 36 % coverage. Hallway panels are rare in the data (319 of 2,371 panels), so `hall_panel` is the weakest detector class and its confidence is often below the threshold. Single-button panels can't be resolved by position and are always rejected.
 * **Known failure modes:** camera date stamps can be read as a "panel" of digits. Arrow-only hallway plates are occasionally missed. Up/Down buttons *inside* car panels are not handled, which is outside the proposal's assumption.
 * **Caveat:** the split is random, not grouped by elevator, so these numbers are likely optimistic for unseen buildings. See [unseen-panel testing](#using-your-own-photos--an-unseen-panel-test-set).
 
@@ -240,7 +240,7 @@ Training settings (epochs, image size, augmentation) live in `configs/train.yaml
 **How selection is scored (matches the proposal):** for every test image we request each in-scope label present in it (each floor number, Up, Down), plus one floor number that is **not** in the image, where the only right answer is to reject. A selection is **correct** only if the label matches **and** the box overlaps the true button at **IoU ≥ 0.5**.
 * *coverage* = correct selections / answerable requests
 * *wrong-selection rate* = wrong selections / all requests
-* the threshold is picked on **val** (lowest threshold with wrong rate ≤ 1 %) and then **frozen** for test.
+* thresholds are picked on **val** (for floor and Up/Down requests separately: the lowest threshold with wrong rate ≤ 1 %) and then **frozen** for test. Images without hallway buttons also get an "up" or "down" request, where the right answer is to reject.
 
 ## Repository layout
 ```
@@ -248,7 +248,7 @@ configs/
   train.yaml               detector training + augmentation settings
   pipeline.yaml            inference settings
   data.yaml                (generated) YOLO dataset file
-  selection_threshold.yaml (generated on val) the fixed selection threshold
+  selection_threshold.yaml (generated on val) fixed floor + Up/Down thresholds per recognizer
 scripts/
   download_data.py  prepare_data.py  train_detector.py  train_recognizer.py
   sweep_threshold.py  evaluate.py  run_pipeline.py  select_button.py

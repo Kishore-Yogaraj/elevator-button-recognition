@@ -1,12 +1,26 @@
-# Written by scripts/sweep_threshold.py on the VALIDATION split (one entry per
-# recognizer). Fixed before testing; do not tune on test.
+# Written by scripts/sweep_threshold.py on the VALIDATION split: one floor and one
+# hallway threshold per recognizer. Fixed before testing; do not tune on test.
 crnn:
-  threshold: 0.71
+  floor:
+    threshold: 0.71
+    val_requests: 2518
+    val_wrong_rate: 0.0099
+    val_coverage: 0.5551
+  hall:
+    threshold: 0.6
+    val_requests: 465
+    val_wrong_rate: 0.0086
+    val_coverage: 0.3469
   max_wrong_rate_target: 0.01
-  val_wrong_rate: 0.0098
-  val_coverage: 0.5354
 easyocr:
-  threshold: 0.85
+  floor:
+    threshold: 0.85
+    val_requests: 2518
+    val_wrong_rate: 0.0068
+    val_coverage: 0.1283
+  hall:
+    threshold: 0.6
+    val_requests: 465
+    val_wrong_rate: 0.0086
+    val_coverage: 0.3469
   max_wrong_rate_target: 0.01
-  val_wrong_rate: 0.006
-  val_coverage: 0.1199

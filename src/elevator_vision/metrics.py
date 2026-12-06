@@ -103,12 +103,17 @@ def recognition_on_detections(results):
     return rows
 
 
+def request_kind(req: str) -> str:
+    return "hall" if req in ("up", "down") else "floor"
+
+
 def selection_requests(results, n_absent=1, seed=0):
     """Build requests per image and record the best candidate for each.
 
     present requests: every distinct in-scope GT label in the image
-    absent requests : n_absent floor numbers NOT in the image (correct answer
-                      is to reject)
+    absent requests : n_absent floor numbers NOT in the image, plus "up" or
+                      "down" for images with no hallway buttons (the correct
+                      answer is to reject)
     The threshold is applied afterwards, so one run serves every threshold.
     """
     rng = random.Random(seed)
@@ -123,23 +128,27 @@ def selection_requests(results, n_absent=1, seed=0):
         all_text = {normalize_request(b["text"]) for b in a["buttons"] if is_numeric(b["text"])}
         pool = [str(i) for i in range(-3, 60) if str(i) not in all_text]
         absent = rng.sample(pool, n_absent)
+        if not any(b["direction"] for b in a["buttons"]):
+            absent.append(rng.choice(["up", "down"]))
         for req, kind in [(x, "present") for x in present] + [(x, "absent") for x in absent]:
-            want = "hall" if req in ("up", "down") else "floor"
+            want = request_kind(req)
             cands = [q for q in r["buttons"] if q["kind"] == want and q["label"]
                      and normalize_request(q["label"]) == req]
             best = max(cands, key=lambda q: q["score"]) if cands else None
             correct = False
             if best is not None and req in gt_by_label:
                 correct = max(iou_matrix([best["box"]], gt_by_label[req])[0]) >= 0.5
-            rows.append({"image": p.name, "request": req, "type": kind,
+            rows.append({"image": p.name, "request": req, "kind": want, "type": kind,
                          "has_candidate": best is not None,
                          "score": best["score"] if best else 0.0, "correct": bool(correct)})
     return rows
 
 
 def selection_at(rows, thr):
+    """thr: a float, or {"floor": t1, "hall": t2} (one threshold per request kind)."""
+    t_of = (lambda r: thr[r["kind"]]) if isinstance(thr, dict) else (lambda r: thr)
     n = len(rows)
-    sel = [r for r in rows if r["has_candidate"] and r["score"] >= thr]
+    sel = [r for r in rows if r["has_candidate"] and r["score"] >= t_of(r)]
     correct = sum(r["correct"] for r in sel)
     wrong = len(sel) - correct
     answerable = sum(r["type"] == "present" for r in rows)
@@ -153,6 +162,14 @@ def selection_at(rows, thr):
 def sweep(rows, thresholds=None):
     thresholds = thresholds if thresholds is not None else np.round(np.linspace(0, 0.99, 100), 2)
     return [selection_at(rows, float(t)) for t in thresholds]
+
+
+def choose_threshold(rows, max_wrong):
+    """Lowest threshold with wrong-selection rate <= max_wrong (most coverage
+    that meets the safety target); the strictest one if none meets it."""
+    sw = sweep(rows)
+    ok = [s for s in sw if s["wrong_rate"] <= max_wrong]
+    return min(ok, key=lambda s: s["threshold"]) if ok else max(sw, key=lambda s: s["threshold"])
 
 
 def digit_confusion(rows):

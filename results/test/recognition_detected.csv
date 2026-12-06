@@ -46,8 +46,8 @@ image,gt,kind,detected,pred,score
 1028_jpg.rf.cbd8626e4247525534f370716a394a1a.jpg,30,floor,False,,0.0
 1028_jpg.rf.cbd8626e4247525534f370716a394a1a.jpg,29,floor,True,,0.0
 1028_jpg.rf.cbd8626e4247525534f370716a394a1a.jpg,up,hall,False,,0.0
-1036_jpg.rf.ed8a4bb8a4d3f6470f0e4f9e311fb313.jpg,up,hall,True,,0.0
-1036_jpg.rf.ed8a4bb8a4d3f6470f0e4f9e311fb313.jpg,down,hall,True,,0.0
+1036_jpg.rf.ed8a4bb8a4d3f6470f0e4f9e311fb313.jpg,up,hall,True,up,0.5275997372574608
+1036_jpg.rf.ed8a4bb8a4d3f6470f0e4f9e311fb313.jpg,down,hall,True,down,0.4703793754942609
 1046_jpg.rf.6db98aa0017ce7427995d22580d733da.jpg,2,floor,True,2,0.8999966631360437
 1046_jpg.rf.6db98aa0017ce7427995d22580d733da.jpg,1,floor,True,1,0.860739812674062
 1051_jpg.rf.f48d737aaa7a13a7f4e26ecc768c347b.jpg,1,floor,True,1,0.8353275655471393
